@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator - Party Scanner</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, button, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .qr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .qr-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .qr-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .qr-card canvas {
+            margin: 10px 0;
+        }
+
+        .code-label {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .download-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+            width: auto;
+            display: inline-block;
+        }
+
+        .download-btn:hover {
+            background: #059669;
+        }
+
+        .stats {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .print-btn {
+            background: #f59e0b;
+            margin-top: 0;
+        }
+
+        .print-btn:hover {
+            background: #d97706;
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+            .controls, .stats {
+                display: none;
+            }
+            .qr-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Party Scanner - QR Code Generator</h1>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Generation Mode:</label>
+                <select id="mode">
+                    <option value="all">Generate All 150 Codes</option>
+                    <option value="single">Generate Single Code</option>
+                    <option value="range">Generate Code Range</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="singleCodeInput" style="display: none;">
+                <label>Code Number:</label>
+                <input type="text" id="singleCode" placeholder="e.g., 1200121">
+            </div>
+
+            <div class="control-group" id="rangeInputs" style="display: none;">
+                <label>From:</label>
+                <input type="text" id="rangeFrom" placeholder="e.g., 1200121">
+                <label style="margin-top: 10px;">To:</label>
+                <input type="text" id="rangeTo" placeholder="e.g., 1200521">
+            </div>
+
+            <button onclick="generateCodes()">Generate QR Codes</button>
+            <button class="print-btn" onclick="window.print()">Print All Codes</button>
+        </div>
+
+        <div class="stats" id="stats" style="display: none;">
+            Generating <span id="codeCount">0</span> QR codes...
+        </div>
+
+        <div class="qr-grid" id="qrGrid"></div>
+    </div>
+
+    <script>
+        const allCodes = [
+            '1200121', '1200221', '1200321', '1200421', '1200521', '1200621', '1200721', '1200821', '1200921', '1201021',
+            '1201121', '1201221', '1201321', '1201421', '1201521', '1201621', '1201721', '1201821', '1201921', '1202021',
+            '1202121', '1202221', '1202321', '1202421', '1202521', '1202621', '1202721', '1202821', '1202921', '1203021',
+            '1203121', '1203221', '1203321', '1203421', '1203521', '1203621', '1203721', '1203821', '1203921', '1204021',
+            '1204121', '1204221', '1204321', '1204421', '1204521', '1204621', '1204721', '1204821', '1204921', '1205021',
+            '1205121', '1205221', '1205321', '1205421', '1205521', '1205621', '1205721', '1205821', '1205921', '1206021',
+            '1206121', '1206221', '1206321', '1206421', '1206521', '1206621', '1206721', '1206821', '1206921', '1207021',
+            '1207121', '1207221', '1207321', '1207421', '1207521', '1207621', '1207721', '1207821', '1207921', '1208021',
+            '1208121', '1208221', '1208321', '1208421', '1208521', '1208621', '1208721', '1208821', '1208921', '1209021',
+            '1209121', '1209221', '1209321', '1209421', '1209521', '1209621', '1209721', '1209821', '1209921', '1210021',
+            '1210121', '1210221', '1210321', '1210421', '1210521', '1210621', '1210721', '1210821', '1210921', '1211021',
+            '1211121', '1211221', '1211321', '1211421', '1211521', '1211621', '1211721', '1211821', '1211921', '1212021',
+            '1212121', '1212221', '1212321', '1212421', '1212521', '1212621', '1212721', '1212821', '1212921', '1213021',
+            '1213121', '1213221', '1213321', '1213421', '1213521', '1213621', '1213721', '1213821', '1213921', '1214021',
+            '1214121', '1214221', '1214321', '1214421', '1214521', '1214621', '1214721', '1214821', '1214921', '1215021'
+        ];
+
+        document.getElementById('mode').addEventListener('change', function() {
+            const mode = this.value;
+            document.getElementById('singleCodeInput').style.display = mode === 'single' ? 'block' : 'none';
+            document.getElementById('rangeInputs').style.display = mode === 'range' ? 'block' : 'none';
+        });
+
+        function generateCodes() {
+            const mode = document.getElementById('mode').value;
+            let codesToGenerate = [];
+
+            if (mode === 'all') {
+                codesToGenerate = allCodes;
+            } else if (mode === 'single') {
+                const code = document.getElementById('singleCode').value.trim();
+                if (code && allCodes.includes(code)) {
+                    codesToGenerate = [code];
+                } else {
+                    alert('Invalid code! Please enter a valid code from the list.');
+                    return;
+                }
+            } else if (mode === 'range') {
+                const from = document.getElementById('rangeFrom').value.trim();
+                const to = document.getElementById('rangeTo').value.trim();
+                const fromIndex = allCodes.indexOf(from);
+                const toIndex = allCodes.indexOf(to);
+
+                if (fromIndex === -1 || toIndex === -1 || fromIndex > toIndex) {
+                    alert('Invalid range! Please enter valid codes.');
+                    return;
+                }
+
+                codesToGenerate = allCodes.slice(fromIndex, toIndex + 1);
+            }
+
+            const stats = document.getElementById('stats');
+            const codeCount = document.getElementById('codeCount');
+            const qrGrid = document.getElementById('qrGrid');
+
+            stats.style.display = 'block';
+            codeCount.textContent = codesToGenerate.length;
+            qrGrid.innerHTML = '';
+
+            codesToGenerate.forEach((code, index) => {
+                setTimeout(() => {
+                    const card = document.createElement('div');
+                    card.className = 'qr-card';
+
+                    const label = document.createElement('div');
+                    label.className = 'code-label';
+                    label.textContent = `Code: ${code}`;
+
+                    const canvas = document.createElement('canvas');
+                    canvas.id = `qr-${code}`;
+
+                    const downloadBtn = document.createElement('button');
+                    downloadBtn.className = 'download-btn';
+                    downloadBtn.textContent = 'Download';
+                    downloadBtn.onclick = () => downloadQR(code);
+
+                    card.appendChild(label);
+                    card.appendChild(canvas);
+                    card.appendChild(downloadBtn);
+                    qrGrid.appendChild(card);
+
+                    QRCode.toCanvas(canvas, code, {
+                        width: 200,
+                        margin: 2,
+                        color: {
+                            dark: '#000000',
+                            light: '#FFFFFF'
+                        }
+                    });
+                }, index * 50);
+            });
+        }
+
+        function downloadQR(code) {
+            const canvas = document.getElementById(`qr-${code}`);
+            const url = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `qr-code-${code}.png`;
+            link.href = url;
+            link.click();
+        }
+
+        // Generate all codes on page load
+        window.onload = () => {
+            generateCodes();
+        };
+    </script>
+</body>
+</html>
